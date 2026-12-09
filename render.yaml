@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: social-agent
+    runtime: docker
+    plan: starter          # a paid plan keeps it awake and allows a disk
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 10
+    envVars:
+      - key: DATA_DIR
+        value: /data
+      - key: BASE_URL
+        sync: false        # type https://your-service.onrender.com
+      - key: APP_PASSWORD
+        sync: false        # choose a strong password

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Social Agent</title>
+<style>
+:root{--ink:#15202b;--mute:#667085;--line:#e3e7ec;--bg:#f4f6f8;--card:#fff;--accent:#0b6e5f;--accent2:#095a4e;--bad:#b42318}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
+@media(max-width:900px){body{grid-template-columns:1fr}#side{position:static!important;height:auto!important;border-right:0!important;border-bottom:1px solid var(--line)}}
+#side{background:#fff;border-right:1px solid var(--line);padding:20px 16px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;margin-bottom:26px}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--accent);position:relative;flex:none}
+.logo:after{content:"";position:absolute;left:11px;top:8px;border-left:11px solid #fff;border-top:7px solid transparent;border-bottom:7px solid transparent}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:600;color:var(--mute);font-size:14px}
+.acct{display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;cursor:pointer;position:relative}
+.acct:hover{background:#f4f6f8}.acct svg.ic{width:34px;height:34px;flex:none}
+.acct .n{font-weight:600;line-height:1.2}.acct .s{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}
+.acct .s.on{color:#0a7a4f}.acct .txt{flex:1;min-width:0}
+.dots{background:none;color:var(--mute);border:0;padding:4px 8px;font-size:20px;line-height:1;border-radius:6px}.dots:hover{background:#e8ecef;color:var(--ink)}
+.menu{position:absolute;z-index:20;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(16,24,40,.14);padding:6px;min-width:210px}
+.menu button{display:flex;width:100%;align-items:center;gap:10px;background:none;color:var(--ink);font-weight:500;padding:9px 10px;text-align:left;border-radius:7px}
+.menu button:hover{background:#f0f3f5}.menu svg{width:24px;height:24px}.menu .red{color:var(--bad)}.menu small{display:block;color:var(--mute);font-weight:400}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#15202b;color:#fff;padding:12px 18px;border-radius:10px;max-width:90vw;display:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+main{padding:24px 24px 60px;min-width:0;max-width:1040px}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:1100px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:20px}
+h2{font-size:17px;margin:0 0 14px}
+label.l{display:block;font-weight:600;margin:16px 0 6px}
+input[type=text],textarea,input[type=datetime-local],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:100px;resize:vertical}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 18px;cursor:pointer;background:var(--accent);color:#fff}
+button:hover{background:var(--accent2)}button.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}button.alt:hover{background:#f4f6f8}button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #7cc4b8;outline-offset:1px}
+#drop{border:2px dashed #cdd3da;border-radius:12px;padding:34px 20px;text-align:center;color:var(--mute);cursor:pointer;background:#fafbfc}
+#drop.over{border-color:var(--accent);background:#f0f8f6}#drop b{color:var(--ink);display:block;font-size:16px}
+#player{display:none}#player.show{display:block}
+.frame{background:#0d1117;border-radius:12px;overflow:hidden;display:flex;justify-content:center}
+.frame video{display:block;width:100%;max-height:440px;background:#000}.frame.vert video{width:auto;height:440px;max-width:100%}
+.meta{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px;color:var(--mute);font-size:14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips label{display:flex;gap:7px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:500}
+.chips label:has(input:checked){border-color:var(--accent);background:#eef7f5}
+.aiRow{display:flex;gap:10px;flex-wrap:wrap}.aiRow input{flex:1;min-width:180px}
+.note{font-size:14px;color:var(--mute);margin-top:8px}.note.err{color:var(--bad)}
+.prog{height:8px;background:#e8ecef;border-radius:99px;overflow:hidden;margin-top:12px;display:none}.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.msg{margin-top:12px;font-weight:600}
+.pv{position:sticky;top:16px}.pv .t{font-weight:700;font-size:16px;margin:12px 0 4px;word-break:break-word}.pv .d{color:var(--mute);white-space:pre-wrap;word-break:break-word;font-size:14px;max-height:180px;overflow:auto}
+.tag{display:inline-block;font-size:13px;border-radius:6px;padding:2px 9px;margin:6px 6px 0 0;background:#eef0f2}
+.tag.done{background:#d9f0ea;color:#06503f}.tag.failed{background:#fde4e1;color:var(--bad)}.tag.uploading{background:#fff1c9;color:#6b4e00}.tag.waiting{background:#e6edf8;color:#233a66}
+.job{display:flex;gap:16px;border-top:1px solid var(--line);padding:16px 0}.job:first-child{border-top:0;padding-top:0}
+.job video{width:150px;height:96px;object-fit:cover;border-radius:8px;background:#000;flex:none}.job .b{flex:1;min-width:0}
+.err{color:var(--bad);font-size:14px}.empty{text-align:center;color:var(--mute);padding:20px}
+dialog{border:0;border-radius:14px;padding:0;max-width:640px;width:94vw;box-shadow:0 20px 60px rgba(16,24,40,.3)}dialog::backdrop{background:rgba(16,24,40,.45)}
+.dh{padding:20px 24px 8px}.db{padding:0 24px;max-height:62vh;overflow:auto}.df{padding:16px 24px;display:flex;justify-content:flex-end;gap:10px;border-top:1px solid var(--line)}
+details{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}summary{font-weight:600;cursor:pointer}details ol{margin:10px 0;padding-left:20px;color:var(--mute);font-size:14px}
+code{background:#eef1f4;padding:1px 6px;border-radius:5px;font-size:13px;user-select:all}details .l{margin-top:10px}
+</style></head><body>
+
+<aside id="side">
+ <div class="brand"><span class="logo"></span>Social Agent</div>
+ <div class="sh"><span>Accounts</span><button class="alt" id="addBtn" style="padding:5px 12px;font-size:14px">+ Add account</button></div>
+ <div id="list"></div>
+ <p class="note" style="margin-top:18px">Instagram connects through your Facebook Page.</p>
+ <button class="alt" id="setupBtn" style="width:100%;margin-top:12px">Settings and keys</button>
+ <a id="logout" href="/logout" style="display:none;text-align:center;margin-top:12px;color:var(--mute);font-size:14px">Log out</a>
+</aside>
+
+<main>
+<div class="grid">
+ <div>
+  <section class="card"><h2>1. Choose your video</h2>
+   <div id="drop" tabindex="0"><b>Drop a video or Short here</b>or click to browse your files<input id="file" type="file" accept="video/*" hidden></div>
+   <div id="player"><div class="frame" id="frame"><video id="vid" controls playsinline preload="metadata"></video></div>
+    <div class="meta"><span id="fmeta"></span><button class="alt" id="change" style="padding:6px 12px">Change video</button></div></div>
+  </section>
+
+  <section class="card"><h2>2. Write the caption</h2>
+   <button id="listen" disabled>Listen to the video and write caption</button>
+   <div class="note" id="aiNote">Choose a video first. The agent reads it, listens to the voice and writes the caption.</div>
+   <label class="l" for="tr">What the video says <span style="font-weight:400;color:var(--mute)">(you can edit it)</span></label>
+   <textarea id="tr" style="min-height:70px" placeholder="The words spoken in your video appear here"></textarea>
+   <label class="l" for="topic">Or describe the video yourself</label>
+   <div class="aiRow"><input type="text" id="topic" placeholder="Example: easy paneer recipe in 5 minutes"><button class="alt" id="ai">Write caption</button></div>
+   <label class="l" for="type">Format</label>
+   <select id="type"><option value="video">Video</option><option value="short">Short (vertical, up to 60 seconds)</option></select>
+   <label class="l" for="title">Title</label><input type="text" id="title" maxlength="100">
+   <label class="l" for="desc">Description and hashtags</label><textarea id="desc"></textarea>
+  </section>
+
+  <section class="card"><h2>3. Choose where and when</h2>
+   <div class="chips" id="plats"><label><input type="checkbox" value="youtube" checked> YouTube</label><label><input type="checkbox" value="facebook"> Facebook</label><label><input type="checkbox" value="instagram"> Instagram</label></div>
+   <label class="l">When to post</label>
+   <div class="chips"><label><input type="radio" name="when" value="now" checked> Now</label><label><input type="radio" name="when" value="viral"> Best time</label><label><input type="radio" name="when" value="custom"> Pick a time</label></div>
+   <div id="whenBox" style="margin-top:12px"></div>
+   <div style="margin-top:22px"><button id="go">Upload and post</button></div>
+   <div class="prog" id="prog"><i></i></div><div class="msg" id="msg" role="status"></div>
+  </section>
+ </div>
+
+ <aside class="pv card"><h2>Post preview</h2>
+  <div class="frame" id="pvFrame" style="min-height:120px;align-items:center;color:#8b95a1"><span id="pvEmpty" style="padding:30px">Your video appears here</span><video id="pvVid" muted playsinline style="display:none"></video></div>
+  <div class="t" id="pvT">Your title</div><div class="d" id="pvD">Your description</div>
+  <div id="pvP" style="margin-top:8px"></div><div class="note" id="pvW"></div>
+ </aside>
+</div>
+<section class="card"><h2>Your posts</h2><div id="jobs"><div class="empty">No posts yet. Upload a video to begin.</div></div></section>
+</main>
+<dialog id="dlg"><div class="dh"><h2 style="margin:0">Settings and keys</h2><p class="note" style="margin-top:4px">Paste your keys here. They are saved only on this computer. No restart needed.</p></div>
+<div class="db">
+<details id="sec_youtube"><summary>YouTube</summary><ol><li>Open <b>console.cloud.google.com</b> and create a project.</li><li>APIs and Services, Library: enable <b>YouTube Data API v3</b>.</li><li>OAuth consent screen: choose External and add your own Gmail as a Test user.</li><li>Credentials, Create credentials, OAuth client ID, Web application. Under Authorized redirect URIs add <code class="ru" data-p="/auth/callback"></code></li><li>Copy the Client ID and Client secret below.</li></ol>
+<label class="l" for="k_GOOGLE_CLIENT_ID">Client ID</label><input type="text" id="k_GOOGLE_CLIENT_ID" autocomplete="off"><label class="l" for="k_GOOGLE_CLIENT_SECRET">Client secret</label><input type="text" id="k_GOOGLE_CLIENT_SECRET" autocomplete="off"></details>
+<details id="sec_facebook"><summary>Facebook and Instagram</summary><ol><li>Open <b>developers.facebook.com</b>, My Apps, Create App, type Business.</li><li>Add the product <b>Facebook Login</b>. In its settings add Valid OAuth Redirect URI <code class="ru" data-p="/auth/facebook/callback"></code></li><li>App settings, Basic: copy App ID and App secret below.</li><li>You need a Facebook Page, and an Instagram Business or Creator account linked to that Page.</li></ol>
+<label class="l" for="k_FB_APP_ID">App ID</label><input type="text" id="k_FB_APP_ID" autocomplete="off"><label class="l" for="k_FB_APP_SECRET">App secret</label><input type="text" id="k_FB_APP_SECRET" autocomplete="off"></details>
+<details id="sec_ai"><summary>AI captions and listening to voice</summary>
+<label class="l" for="k_ANTHROPIC_API_KEY">Anthropic API key (writes captions)</label><input type="text" id="k_ANTHROPIC_API_KEY" autocomplete="off"><label class="l" for="k_OPENAI_API_KEY">OpenAI API key (turns speech into text)</label><input type="text" id="k_OPENAI_API_KEY" autocomplete="off"></details>
+<details id="sec_ig"><summary>Instagram posting link (optional)</summary><p class="note">Needed only when running on your own computer: Instagram must download your video from a public https link, so run ngrok and paste its link here. Not needed when the site is hosted on https.</p><input type="text" id="k_PUBLIC_URL" placeholder="https://your-name.ngrok-free.app" autocomplete="off"></details>
+</div><div class="df"><button class="alt" id="closeKeys">Cancel</button><button id="saveKeys">Save</button></div></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const api=(u,o)=>fetch(u,o).then(async r=>{if(r.status===401){location='/login';throw new Error('Please log in')}const j=await r.json();if(!r.ok)throw new Error(j.error||'Something went wrong');return j});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=d=>new Date(d).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const names={youtube:'YouTube',facebook:'Facebook',instagram:'Instagram'};
+let chosen=null,runAt=null,url=null,S={};
+
+/* ---------- logos ---------- */
+const ICON={
+ youtube:'<svg class="ic" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="4" fill="#ff0000"/><path d="M10 9l5 3-5 3z" fill="#fff"/></svg>',
+ facebook:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1877f2"/><path d="M13.2 19v-6h2l.3-2.4h-2.3V9.2c0-.7.2-1.1 1.2-1.1h1.2V6c-.2 0-.9-.1-1.8-.1-1.8 0-3 1.1-3 3.1v1.6H8.8V13h2v6z" fill="#fff"/></svg>',
+ instagram:'<svg class="ic" viewBox="0 0 24 24"><defs><linearGradient id="ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".4" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="1" y="1" width="22" height="22" rx="6" fill="url(#ig)"/><rect x="6" y="6" width="12" height="12" rx="3.5" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="16.2" cy="7.8" r="1" fill="#fff"/></svg>'
+};
+
+/* ---------- accounts (left side) ---------- */
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',7000)}
+function connect(p){
+  if(p==='youtube'){
+    if(!S.googleReady){toast('Add your YouTube keys first, then click Connect again.');return openSettings('sec_youtube')}
+    location='/auth/google';
+  }else{
+    if(!S.fbReady){toast('Add your Facebook keys first, then click Connect again.');return openSettings('sec_facebook')}
+    location='/auth/facebook';
+  }
+}
+const KEYS=['GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','FB_APP_ID','FB_APP_SECRET','ANTHROPIC_API_KEY','OPENAI_API_KEY','PUBLIC_URL'];
+async function openSettings(sec){
+  let s={};try{s=await api('/api/settings')}catch{return toast('The agent is not running. Start it first.')}
+  KEYS.forEach(k=>$('#k_'+k).value=s[k]||'');
+  $$('#dlg details').forEach(d=>d.open=d.id===sec);
+  $$('.ru').forEach(e=>e.textContent=location.origin+e.dataset.p);
+  $('#dlg').showModal();
+}
+$('#setupBtn').onclick=()=>openSettings('');$('#closeKeys').onclick=()=>$('#dlg').close();
+$('#saveKeys').onclick=async()=>{
+  const body={};KEYS.forEach(k=>body[k]=$('#k_'+k).value);
+  try{await api('/api/settings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});$('#dlg').close();toast('Saved. Now click Connect on your accounts.');status()}catch(e){toast(e.message)}
+};
+function disconnect(p){fetch(p==='youtube'?'/auth/logout':'/auth/facebook/logout',{method:'POST'}).then(status)}
+const isOn=p=>p==='youtube'?S.youtube:p==='facebook'?S.facebook:S.instagram;
+function subText(p){
+  if(p==='youtube')return S.youtube?(S.channel||'Connected'):'Not connected';
+  if(p==='facebook')return S.facebook?(S.pageName||'Connected'):'Not connected';
+  return S.instagram?'Connected':(S.facebook?'No Instagram linked to your Page':'Not connected');
+}
+function drawAccounts(){
+  $('#list').innerHTML=['youtube','instagram','facebook'].map(p=>`<div class="acct" data-p="${p}" title="${isOn(p)?'':'Click to connect'}">${ICON[p]}<div class="txt"><div class="n">${names[p]}</div><div class="s ${isOn(p)?'on':''}">${esc(subText(p))}</div></div><button class="dots" data-dots="${p}" aria-label="${names[p]} options">&#8942;</button></div>`).join('');
+}
+async function status(){
+  try{S=await api('/api/status')}catch{S={};$('#list').innerHTML=location.protocol==='file:'?'<p class="err">You opened the file directly. Close this and double-click <b>start.bat</b> (Windows) or <b>start.command</b> (Mac) instead. It opens the page for you.</p>':'<p class="err">The agent is not running. Double-click <b>start.bat</b> (Windows) or <b>start.command</b> (Mac), keep that window open, then refresh.</p>';return}
+  $('#logout').style.display=S.auth?'block':'none';drawAccounts();$('#listen').title=S.voice?'':'Needs OPENAI_API_KEY in .env';
+}
+let menuEl=null;
+function closeMenu(){if(menuEl){menuEl.remove();menuEl=null}}
+function openMenu(anchor,html,handlers){
+  closeMenu();const m=document.createElement('div');m.className='menu';m.innerHTML=html;
+  const r=anchor.getBoundingClientRect();m.style.left=Math.min(r.left,innerWidth-230)+'px';m.style.top=(r.bottom+scrollY+6)+'px';
+  m.onclick=e=>{const b=e.target.closest('button');if(b){closeMenu();handlers[b.dataset.a]()}};
+  document.body.appendChild(m);menuEl=m;
+}
+$('#addBtn').onclick=e=>{e.stopPropagation();
+  openMenu(e.currentTarget,['youtube','instagram','facebook'].map(p=>`<button data-a="${p}">${ICON[p]}<span>${names[p]}<small>${isOn(p)?'Connected. Click to reconnect':(p==='instagram'?'Connects through Facebook':'Click to connect')}</small></span></button>`).join(''),
+   {youtube:()=>connect('youtube'),instagram:()=>connect('instagram'),facebook:()=>connect('facebook')});
+};
+$('#list').onclick=e=>{
+  e.stopPropagation();
+  const d=e.target.closest('[data-dots]');
+  if(d){const p=d.dataset.dots;
+    openMenu(d,`<button data-a="c">${isOn(p)?'Reconnect':'Connect'} ${names[p]}</button>`+(isOn(p)?`<button class="red" data-a="d">Disconnect${p==='instagram'?' (also Facebook)':''}</button>`:''),
+     {c:()=>connect(p),d:()=>disconnect(p==='youtube'?'youtube':'facebook')});return}
+  const a=e.target.closest('.acct');if(a&&!isOn(a.dataset.p))connect(a.dataset.p);
+};
+document.addEventListener('click',closeMenu);
+
+/* ---------- video preview ---------- */
+const drop=$('#drop'),file=$('#file'),vid=$('#vid');
+function pick(f){
+  if(!f||!f.type.startsWith('video/'))return $('#msg').textContent='Please choose a video file.';
+  chosen=f;if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
+  vid.src=url;$('#pvVid').src=url;$('#pvVid').style.display='block';$('#pvEmpty').style.display='none';
+  drop.style.display='none';$('#player').classList.add('show');
+  vid.onloadedmetadata=()=>{
+    const vert=vid.videoHeight>vid.videoWidth;$('#frame').classList.toggle('vert',vert);$('#pvFrame').classList.toggle('vert',vert);
+    const sec=Math.round(vid.duration);$('#fmeta').textContent=`${f.name} · ${(f.size/1048576).toFixed(1)} MB · ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
+    $('#type').value=(vert&&sec<=60)?'short':'video';
+  };
+  if(!$('#title').value)$('#title').value=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');
+  $('#tr').value='';$('#listen').disabled=false;$('#aiNote').className='note';$('#aiNote').textContent='Ready. Click the button and the agent will listen to your video.';
+  $('#msg').textContent='';render();
+}
+drop.onclick=()=>file.click();drop.onkeydown=e=>e.key==='Enter'&&file.click();$('#change').onclick=()=>file.click();file.onchange=()=>pick(file.files[0]);
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');pick(e.dataTransfer.files[0])};
+
+/* ---------- read the video as a stream, pull out the voice ---------- */
+// ReadableStream with a default controller: reads the file in 4 MB pieces and reports progress.
+function fileStream(f,onProgress){
+  let offset=0;const SIZE=4*1024*1024;
+  return new ReadableStream({
+    async pull(controller){
+      if(offset>=f.size){controller.close();return}
+      const buf=await f.slice(offset,offset+SIZE).arrayBuffer();
+      offset+=buf.byteLength;controller.enqueue(new Uint8Array(buf));onProgress(offset/f.size);
+    }
+  });
+}
+async function readAll(stream){const reader=stream.getReader(),parts=[];for(;;){const {done,value}=await reader.read();if(done)break;parts.push(value)}return new Blob(parts).arrayBuffer()}
+function toWav(f32,rate){
+  const b=new ArrayBuffer(44+f32.length*2),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+f32.length*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,f32.length*2,true);
+  for(let i=0;i<f32.length;i++){const s=Math.max(-1,Math.min(1,f32[i]));v.setInt16(44+i*2,s<0?s*0x8000:s*0x7fff,true)}
+  return b;
+}
+async function voiceOf(f,step){
+  if(f.size>250*1048576)throw new Error('This video is too large to listen to here (limit 250 MB). Describe it in the box below instead.');
+  const data=await readAll(fileStream(f,p=>step('Reading video '+Math.round(p*100)+'%')));
+  step('Listening to the voice...');
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  let audio;try{audio=await ctx.decodeAudioData(data)}catch{throw new Error('Could not read the sound of this video. Describe it in the box below instead.')}
+  const secs=Math.min(audio.duration,600),off=new OfflineAudioContext(1,Math.ceil(secs*16000),16000),src=off.createBufferSource();
+  src.buffer=audio;src.connect(off.destination);src.start();
+  const out=await off.startRendering();ctx.close();
+  return toWav(out.getChannelData(0),16000);
+}
+async function writeCaption(){
+  const topic=$('#topic').value.trim()||$('#title').value.trim(),transcript=$('#tr').value.trim();
+  const c=await api('/api/caption',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({topic,transcript,type:$('#type').value})});
+  $('#title').value=c.title;$('#desc').value=c.description+'\n\n'+c.hashtags.map(h=>'#'+String(h).replace(/^#/,'')).join(' ');render();return c;
+}
+$('#listen').onclick=async()=>{
+  const b=$('#listen'),n=$('#aiNote'),step=t=>n.textContent=t;b.disabled=true;n.className='note';
+  try{
+    const wav=await voiceOf(chosen,step);
+    step('Turning speech into text...');
+    const r=await api('/api/transcribe',{method:'POST',headers:{'content-type':'audio/wav'},body:wav});
+    $('#tr').value=r.text;
+    if(!r.text.trim()){n.textContent='No speech was found in this video. Describe it in the box below instead.';b.disabled=false;return}
+    step('Writing the caption...');const c=await writeCaption();
+    n.textContent=c.note||'Done. The caption was written from what is said in your video. Edit it any way you like.';
+  }catch(e){n.className='note err';n.textContent=e.message}
+  b.disabled=false;
+};
+$('#ai').onclick=async()=>{
+  const b=$('#ai'),n=$('#aiNote');if(!$('#topic').value.trim()&&!$('#tr').value.trim()&&!$('#title').value.trim()){n.className='note err';n.textContent='Describe the video first.';return}
+  b.disabled=true;b.textContent='Writing...';n.className='note';
+  try{const c=await writeCaption();n.textContent=c.note||'Caption written. Edit it any way you like.'}catch(e){n.className='note err';n.textContent=e.message}
+  b.disabled=false;b.textContent='Write caption';
+};
+
+/* ---------- schedule ---------- */
+async function whenUI(){
+  const v=$('[name=when]:checked').value,box=$('#whenBox');runAt=null;
+  if(v==='now')box.innerHTML='';
+  if(v==='custom'){box.innerHTML='<input type="datetime-local" id="custom">';$('#custom').onchange=e=>{runAt=e.target.value?new Date(e.target.value).toISOString():null;render()}}
+  if(v==='viral'){const t=await api('/api/viral-times');runAt=t[0];
+    box.innerHTML='<div class="chips">'+t.map((x,i)=>`<label><input type="radio" name="slot" value="${x}" ${i?'':'checked'}> ${fmt(x)}</label>`).join('')+'</div><div class="note">Common audience peak times. For your own audience, check YouTube Studio, then Analytics.</div>';
+    $$('[name=slot]').forEach(r=>r.onchange=()=>{runAt=r.value;render()})}
+  render();
+}
+$$('[name=when]').forEach(r=>r.onchange=whenUI);
+
+function render(){
+  $('#pvT').textContent=$('#title').value||'Your title';$('#pvD').textContent=$('#desc').value||'Your description';
+  $('#pvP').innerHTML=$$('#plats input:checked').map(c=>`<span class="tag">${names[c.value]}</span>`).join('');
+  $('#pvW').textContent=runAt?'Scheduled for '+fmt(runAt):'Posts right after upload';
+}
+['#title','#desc','#type'].forEach(s=>$(s).oninput=render);$$('#plats input').forEach(c=>c.onchange=render);
+
+/* ---------- submit with progress ---------- */
+$('#go').onclick=()=>{
+  const m=$('#msg'),platforms=$$('#plats input:checked').map(c=>c.value);
+  if(!chosen)return m.textContent='Choose a video first.';
+  if(!$('#title').value.trim())return m.textContent='Add a title.';
+  if(!platforms.length)return m.textContent='Pick at least one platform.';
+  if($('[name=when]:checked').value!=='now'&&!runAt)return m.textContent='Pick a date and time.';
+  const fd=new FormData();fd.append('video',chosen);fd.append('title',$('#title').value);fd.append('description',$('#desc').value);
+  fd.append('type',$('#type').value);fd.append('platforms',JSON.stringify(platforms));if(runAt)fd.append('runAt',runAt);
+  const x=new XMLHttpRequest(),bar=$('#prog');bar.style.display='block';$('#go').disabled=true;m.textContent='Uploading to your agent...';
+  x.upload.onprogress=e=>{if(e.lengthComputable)bar.firstChild.style.width=(e.loaded/e.total*100)+'%'};
+  x.onload=()=>{bar.style.display='none';bar.firstChild.style.width='0';$('#go').disabled=false;
+    if(x.status!==200){let r={};try{r=JSON.parse(x.responseText)}catch{}return m.textContent=r.error||'Upload failed.'}
+    m.textContent=runAt?'Done. It will be posted at '+fmt(runAt)+'.':'Done. Posting now. Watch the status below.';
+    chosen=null;$('#player').classList.remove('show');drop.style.display='';vid.removeAttribute('src');$('#pvVid').style.display='none';$('#pvEmpty').style.display='';
+    $('#title').value=$('#desc').value=$('#topic').value=$('#tr').value='';$('#listen').disabled=true;render();jobs()};
+  x.onerror=()=>{bar.style.display='none';$('#go').disabled=false;m.textContent='Cannot reach the agent. Is npm start running?'};
+  x.open('POST','/api/upload');x.send(fd);
+};
+
+/* ---------- live posts (every 3 seconds) ---------- */
+let last='';
+async function jobs(){
+  let j;try{j=await api('/api/jobs')}catch{return}if(!j.length)return;
+  const sig=JSON.stringify(j);if(sig===last)return;last=sig;
+  $('#jobs').innerHTML=j.map(x=>`<div class="job"><video src="/uploads/${esc(x.file)}#t=0.5" preload="metadata" controls playsinline></video><div class="b">
+   <b>${esc(x.title)}</b> <span class="note">${x.type==='short'?'Short':'Video'} &middot; ${fmt(x.runAt)}</span>
+   <div>${x.platforms.map(p=>`<span class="tag ${x.status[p]}">${names[p]}: ${x.status[p]}</span>${x.links[p]?`<a href="${esc(x.links[p])}" target="_blank" rel="noopener">open</a> `:''}`).join('')}</div>
+   ${x.platforms.filter(p=>x.status[p]==='failed').map(p=>`<div class="err">${names[p]}: ${esc(x.errors[p])}</div>`).join('')}</div>
+   <button class="alt" style="align-self:flex-start;padding:6px 12px" onclick="fetch('/api/jobs/${x.id}',{method:'DELETE'}).then(()=>{last='';jobs()})">Remove</button></div>`).join('');
+}
+status();jobs();render();setInterval(jobs,3000);
+</script></body></html>
